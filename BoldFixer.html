@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bold Fixer</title>
+    <!-- Tailwind CSS with Typography plugin -->
+    <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Marked & DOMPurify -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>
+    <!-- KaTeX for Math Rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        @keyframes fade-in-up {
+            from { opacity: 0; transform: translate(-50%, 10px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+        .animate-fade-in-up { animation: fade-in-up 0.3s ease-out forwards; }
+        .katex { font-size: 1.1em; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-900 antialiased">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // --- Icons ---
+        const Icons = {
+            Trash2: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>,
+            ArrowRight: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>,
+            Wand2: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72Z"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/></svg>,
+            AlertCircle: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>,
+            Copy: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>,
+            FileText: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><line x1="10" x2="8" y1="9" y2="9"/></svg>,
+            Check: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>,
+            Edit: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>,
+            Eye: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>,
+            Bold: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 12a4 4 0 0 0 0-8H6v8"/><path d="M15 12a4 4 0 0 1 0 8H6v-8"/></svg>,
+            Zap: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>,
+            Sigma: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 7c0-5-3-5-3-5H5l8 10L5 22h10c0 0 3 0 3-5"/></svg>
+        };
+
+        // --- Logic ---
+        const fixMarkdownBold = async (inputText) => {
+            if (!inputText.trim()) return "";
+            return inputText.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
+        };
+
+        const autoWrapLatex = (text) => {
+            const latexKeywords = ['\\\\frac', '\\\\sqrt', '\\\\pm', '\\\\sum', '\\\\int', '\\\\prod', '\\\\neq', '\\\\leq', '\\\\geq', '\\\\infty', '\\\\cdot', '\\\\times'];
+            const regex = new RegExp(`(${latexKeywords.join('|')})`);
+            
+            return text.split('\n').map(line => {
+                if (line.includes('$') || line.includes('\\(') || line.includes('\\[')) return line;
+                if (/^\s*([-*+]|\d+\.|#|>)\s/.test(line)) return line;
+                if (line.includes('`')) return line;
+                
+                let content = line;
+                const boldMatch = line.match(/^\s*\*\*(.*)\*\*\s*$/);
+                if (boldMatch) {
+                    content = boldMatch[1];
+                }
+
+                if (regex.test(content)) {
+                    return `$$ ${content} $$`;
+                }
+                return line;
+            }).join('\n');
+        };
+
+        const processTextWithMathProtection = (text) => {
+            const mathStore = [];
+            let protectedText = text.replace(/\$\$([\s\S]*?)\$\$/g, (match) => {
+                mathStore.push(match);
+                return `%%%MATH${mathStore.length - 1}%%%`;
+            });
+            protectedText = protectedText.replace(/\$([^$\n]+?)\$/g, (match) => {
+                mathStore.push(match);
+                return `%%%MATH${mathStore.length - 1}%%%`;
+            });
+            protectedText = protectedText.replace(/\\\[([\s\S]*?)\\\]/g, (match) => {
+                mathStore.push(match);
+                return `%%%MATH${mathStore.length - 1}%%%`;
+            });
+            protectedText = protectedText.replace(/\\\(([\s\S]*?)\\\)/g, (match) => {
+                mathStore.push(match);
+                return `%%%MATH${mathStore.length - 1}%%%`;
+            });
+            return { protectedText, mathStore };
+        };
+
+        const restoreMath = (html, mathStore, katexOptions = {}) => {
+            return html.replace(/%%%MATH(\d+)%%%/g, (match, index) => {
+                const original = mathStore[parseInt(index, 10)];
+                if (window.katex) {
+                    try {
+                        let content = original;
+                        let displayMode = false;
+                        if (original.startsWith('$$')) { content = original.slice(2, -2); displayMode = true; }
+                        else if (original.startsWith('\\[')) { content = original.slice(2, -2); displayMode = true; }
+                        else if (original.startsWith('$')) { content = original.slice(1, -1); displayMode = false; }
+                        else if (original.startsWith('\\(')) { content = original.slice(2, -2); displayMode = false; }
+
+                        return window.katex.renderToString(content, { 
+                            displayMode, 
+                            throwOnError: false, 
+                            ...katexOptions 
+                        });
+                    } catch (e) {
+                        return original;
+                    }
+                }
+                return original;
+            });
+        };
+
+        // --- Components ---
+        const { useState, useCallback, useMemo, useRef, useEffect } = React;
+
+        const Button = ({ children, variant = 'primary', isLoading = false, icon, className = '', disabled, ...props }) => {
+            const baseStyles = "inline-flex items-center justify-center px-4 py-2.5 text-sm font-medium rounded-lg transition-all focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed";
+            const variants = {
+                primary: "bg-blue-600 text-white hover:bg-blue-700 shadow-sm focus:ring-blue-500",
+                secondary: "bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 shadow-sm focus:ring-gray-200",
+                ghost: "text-gray-600 hover:bg-gray-100 hover:text-gray-900 focus:ring-gray-200",
+            };
+            
+            return (
+                <button 
+                    className={`${baseStyles} ${variants[variant]} ${className}`}
+                    disabled={disabled || isLoading}
+                    {...props}
+                >
+                    {isLoading ? (
+                        <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-current" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                    ) : icon ? (
+                        <span className="mr-2">{icon}</span>
+                    ) : null}
+                    {children}
+                </button>
+            );
+        };
+
+        const EditorPane = ({ label, value, onChange, readOnly = false, placeholder, onClear, mode = 'edit', actions }) => {
+            return (
+                <div className="flex flex-col h-full bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                    <div className="flex items-center justify-between px-3 py-2 border-b border-gray-100 bg-gray-50/50 min-h-[52px]">
+                        <div className="text-sm font-semibold text-gray-700 leading-tight">{label}</div>
+                        <div className="flex items-center space-x-2">
+                            {actions}
+                            {onClear && (
+                                <button onClick={onClear} className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-md transition-colors" title="Clear content">
+                                    <Icons.Trash2 className="w-4 h-4" />
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                    <div className="flex-1 relative min-h-0">
+                        {mode === 'preview' ? (
+                            <div 
+                                className="w-full h-full p-4 pb-32 overflow-auto prose prose-sm max-w-none prose-headings:my-2 prose-p:my-0 prose-ul:my-0 prose-ol:my-0 prose-li:my-0 [&_li>p]:my-0 [&_ul]:my-0 [&_ol]:my-0 bg-white" 
+                                dangerouslySetInnerHTML={{ __html: value }} 
+                            />
+                        ) : (
+                            <textarea
+                                className={`w-full h-full p-4 pb-32 resize-none focus:outline-none font-mono text-sm leading-relaxed ${readOnly ? 'bg-gray-50 text-gray-800' : 'bg-white text-gray-900'}`}
+                                value={value}
+                                onChange={(e) => onChange?.(e.target.value)}
+                                readOnly={readOnly}
+                                placeholder={placeholder}
+                                spellCheck={false}
+                            />
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const MarkdownFixer = () => {
+            const [input, setInput] = useState('');
+            const [output, setOutput] = useState('');
+            const [status, setStatus] = useState('IDLE');
+            const [copyStatus, setCopyStatus] = useState(null);
+            const [viewMode, setViewMode] = useState('preview');
+            const [katexReady, setKatexReady] = useState(false);
+
+            useEffect(() => {
+                if (window.katex) {
+                    setKatexReady(true);
+                } else {
+                    const interval = setInterval(() => {
+                        if (window.katex) {
+                            setKatexReady(true);
+                            clearInterval(interval);
+                        }
+                    }, 500);
+                    return () => clearInterval(interval);
+                }
+            }, []);
+
+            const handleFix = useCallback(async () => {
+                if (!input.trim()) return;
+                setStatus('LOADING');
+                setOutput('');
+                setViewMode('preview');
+                try {
+                    const wrapped = autoWrapLatex(input);
+                    const { protectedText, mathStore } = processTextWithMathProtection(wrapped);
+                    const fixedProtected = await fixMarkdownBold(protectedText);
+                    
+                    const rawRestored = fixedProtected.replace(/%%%MATH(\d+)%%%/g, (match, index) => {
+                        return mathStore[parseInt(index, 10)];
+                    });
+
+                    setOutput(rawRestored);
+                    setStatus('SUCCESS');
+                } catch (error) {
+                    console.error(error);
+                    setStatus('ERROR');
+                }
+            }, [input]);
+
+            const previewHtml = useMemo(() => {
+                if (!output) return '';
+                try {
+                    const { protectedText, mathStore } = processTextWithMathProtection(output);
+                    const rawHtml = marked.parse(protectedText, { breaks: true });
+                    const sanitizedHtml = DOMPurify.sanitize(rawHtml);
+                    return restoreMath(sanitizedHtml, mathStore);
+                } catch (e) {
+                    console.error(e);
+                    return '<p class="text-red-500">Error rendering preview.</p>';
+                }
+            }, [output, katexReady]);
+
+            const copyToClipboardRaw = useCallback((text, type) => {
+                if (!text) return;
+                navigator.clipboard.writeText(text);
+                setCopyStatus(type);
+                setTimeout(() => setCopyStatus(null), 2000);
+            }, []);
+
+            const handleCopyRichText = useCallback(async () => {
+                if (!output) return;
+                try {
+                    const { protectedText, mathStore } = processTextWithMathProtection(output);
+                    const rawHtml = marked.parse(protectedText, { breaks: true });
+                    const sanitizedHtml = DOMPurify.sanitize(rawHtml);
+                    // Use MathML output for clipboard
+                    const clipboardHtml = restoreMath(sanitizedHtml, mathStore, { output: 'mathml' });
+
+                    const tempDiv = document.createElement('div');
+                    tempDiv.innerHTML = clipboardHtml;
+                    const plainText = tempDiv.innerText;
+                    const htmlBlob = new Blob([clipboardHtml], { type: 'text/html' });
+                    const textBlob = new Blob([plainText], { type: 'text/plain' });
+                    await navigator.clipboard.write([
+                        new ClipboardItem({ 'text/html': htmlBlob, 'text/plain': textBlob }),
+                    ]);
+                    setCopyStatus('text');
+                    setTimeout(() => setCopyStatus(null), 2000);
+                } catch (err) {
+                    console.error('Rich text copy failed:', err);
+                    const tempDiv = document.createElement('div');
+                    tempDiv.innerHTML = previewHtml;
+                    copyToClipboardRaw(tempDiv.innerText, 'text');
+                }
+            }, [output, copyToClipboardRaw, previewHtml]);
+
+            const ActionButton = ({ onClick, disabled, isActive, icon, labelTop, labelBottom, activeClass = 'bg-gray-100 text-gray-900 ring-1 ring-gray-200' }) => (
+                <button onClick={onClick} disabled={disabled} className={`flex items-center px-2 py-1 rounded-lg transition-all border border-transparent ${isActive ? activeClass : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900 disabled:opacity-40 disabled:hover:bg-transparent'}`}>
+                    <div className="mr-1.5 p-1 rounded-md bg-white shadow-sm border border-gray-100">{icon}</div>
+                    <div className="flex flex-col items-start leading-none">
+                        <span className="text-[11px] font-bold text-gray-800 mb-[2px]">{labelTop}</span>
+                        <span className="text-[10px] text-gray-500 font-medium">{labelBottom}</span>
+                    </div>
+                </button>
+            );
+
+            return (
+                <div className="flex flex-col h-[calc(100vh-8rem)] min-h-[500px] w-full max-w-7xl mx-auto p-4 gap-4">
+                    <div className="md:hidden flex justify-end">
+                        <Button onClick={handleFix} isLoading={status === 'LOADING'} disabled={!input.trim()} icon={<Icons.Wand2 className="w-4 h-4" />}>수정 실행</Button>
+                    </div>
+                    <div className="flex-1 flex flex-col md:flex-row gap-4 h-full relative">
+                        <div className="flex-1 h-1/2 md:h-full min-h-[200px]">
+                            <EditorPane
+                                label={<div className="flex flex-col"><span className="text-xs text-gray-500 font-medium">Original</span><span className="font-bold">입력 (Markdown)</span></div>}
+                                value={input} onChange={setInput} onClear={() => setInput('')} mode="edit"
+                                placeholder=""
+                            />
+                        </div>
+                        <div className="hidden md:flex flex-col justify-center items-center z-10">
+                            <div className="bg-white p-1 rounded-full shadow-sm border border-gray-100">
+                                <Button variant="primary" className="rounded-full w-12 h-12 !px-0 flex items-center justify-center hover:scale-110 transition-transform" onClick={handleFix} disabled={!input.trim()} isLoading={status === 'LOADING'} title="Fix Formatting">
+                                    {status !== 'LOADING' && <Icons.ArrowRight className="w-5 h-5" />}
+                                </Button>
+                            </div>
+                        </div>
+                        <div className="flex-1 h-1/2 md:h-full min-h-[200px]">
+                            <EditorPane
+                                label={<div className="flex flex-col"><span className="text-xs text-gray-500 font-medium">Result</span><span className="font-bold">{viewMode === 'preview' ? "결과 (미리보기)" : "결과 (수정 모드)"}</span></div>}
+                                value={viewMode === 'preview' ? previewHtml : output} onChange={setOutput} mode={viewMode} readOnly={false} onClear={() => setOutput('')}
+                                actions={
+                                    <div className="flex items-center gap-1">
+                                        <ActionButton onClick={() => setViewMode(prev => prev === 'preview' ? 'edit' : 'preview')} icon={viewMode === 'preview' ? <Icons.Edit className="w-3.5 h-3.5" /> : <Icons.Eye className="w-3.5 h-3.5" />} labelTop="직접" labelBottom="수정" />
+                                        <div className="w-px h-6 bg-gray-200 mx-1 self-center" />
+                                        <ActionButton onClick={handleCopyRichText} disabled={!output} isActive={copyStatus === 'text'} activeClass="bg-blue-50 text-blue-700 ring-1 ring-blue-200" icon={copyStatus === 'text' ? <Icons.Check className="w-3.5 h-3.5 text-blue-600"/> : <Icons.FileText className="w-3.5 h-3.5"/>} labelTop="텍스트" labelBottom="복사" />
+                                        <ActionButton onClick={() => copyToClipboardRaw(output, 'markdown')} disabled={!output} isActive={copyStatus === 'markdown'} activeClass="bg-green-50 text-green-700 ring-1 ring-green-200" icon={copyStatus === 'markdown' ? <Icons.Check className="w-3.5 h-3.5 text-green-600"/> : <Icons.Copy className="w-3.5 h-3.5"/>} labelTop="마크다운" labelBottom="복사" />
+                                    </div>
+                                }
+                            />
+                            {/* Explicit Clear Button for Result Pane */}
+                             <div className="absolute top-[13px] right-[10px] z-10">
+                                <button
+                                    onClick={() => setOutput('')}
+                                    disabled={!output}
+                                    className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-md transition-colors disabled:opacity-0 disabled:cursor-default"
+                                    title="Clear content"
+                                    style={{display: output ? 'block' : 'none'}} // Hide if empty to avoid clutter
+                                 >
+                                    <Icons.Trash2 className="w-4 h-4" />
+                                 </button>
+                             </div>
+                        </div>
+                    </div>
+                    {status === 'ERROR' && (
+                        <div className="absolute bottom-6 left-1/2 transform -translate-x-1/2 bg-red-50 text-red-600 px-4 py-2 rounded-lg shadow-lg border border-red-100 flex items-center text-sm animate-fade-in-up">
+                            <Icons.AlertCircle className="w-4 h-4 mr-2" /> 오류가 발생했습니다.
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const App = () => {
+            return (
+                <div className="min-h-screen bg-gray-50 text-gray-900 flex flex-col">
+                    <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+                            <div className="flex items-center space-x-3">
+                                <div className="bg-blue-600 p-2 rounded-lg">
+                                    <Icons.Bold className="w-5 h-5 text-white" strokeWidth={3} />
+                                </div>
+                                <div>
+                                    <h1 className="text-xl font-bold text-gray-900 tracking-tight">Bold Fixer</h1>
+                                    <p className="text-xs text-gray-500 font-medium">마크다운 굵은 글씨 오류 해결 도구</p>
+                                </div>
+                            </div>
+                            
+                            <div className="flex items-center space-x-4">
+                                <div className="hidden sm:flex items-center px-3 py-1 bg-green-50 text-green-700 rounded-full text-xs font-semibold">
+                                    <Icons.Zap className="w-3 h-3 mr-1.5" />
+                                    Local Mode
+                                </div>
+                            </div>
+                        </div>
+                    </header>
+                    <main className="flex-1 w-full flex flex-col items-center p-2 sm:p-6">
+                        <div className="w-full max-w-screen-2xl">
+                        <MarkdownFixer />
+                        </div>
+                    </main>
+                    <footer className="py-4 text-center text-xs text-gray-400">
+                        <p>&copy; {new Date().getFullYear()} Bold Fixer. Running locally.</p>
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

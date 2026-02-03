@@ -1,0 +1,5 @@
+{
+  "name": "Copy of Bold Fixer",
+  "description": "A lightweight tool to fix broken Markdown bold formatting, specifically for cases involving parentheses and quotes.",
+  "requestFramePermissions": []
+}
